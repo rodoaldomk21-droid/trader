@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio 150 Entradas - 2%</title>
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: var(--dark);
+        }
+        .header {
+            text-align: center;
+            background: var(--dark);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .input-group {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        input {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            width: 120px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+        }
+        .card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #ddd;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            transition: 0.3s;
+        }
+        .card.done {
+            border-left-color: var(--primary);
+            background-color: #e8f8f0;
+            opacity: 0.8;
+        }
+        .card span {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+        .card strong {
+            font-size: 1.1rem;
+            margin: 5px 0;
+        }
+        .checkbox {
+            margin-top: 8px;
+            transform: scale(1.2);
+        }
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>Desafio Alavancagem 2%</h2>
+    <div class="input-group">
+        <input type="number" id="initialBanca" placeholder="Banca Inicial R$" value="100">
+        <button onclick="renderGrid()">Reiniciar</button>
+    </div>
+    <div class="stats">
+        <div class="stat-card">
+            <small>Progresso</small><br>
+            <strong id="progressoText">0/150</strong>
+        </div>
+        <div class="stat-card">
+            <small>Saldo Atual</small><br>
+            <strong id="saldoAtual">R$ 0,00</strong>
+        </div>
+    </div>
+</div>
+
+<div class="grid" id="gridContainer"></div>
+
+<script>
+    let entries = JSON.parse(localStorage.getItem('alavancagem_progresso')) || [];
+
+    function renderGrid() {
+        const bancaInicial = parseFloat(document.getElementById('initialBanca').value) || 0;
+        const container = document.getElementById('gridContainer');
+        container.innerHTML = '';
+        
+        let currentBanca = bancaInicial;
+        let completedCount = 0;
+
+        for (let i = 1; i <= 150; i++) {
+            const isDone = entries.includes(i);
+            if (isDone) completedCount++;
+
+            const div = document.createElement('div');
+            div.className = `card ${isDone ? 'done' : ''}`;
+            
+            // Cálculo de Juros Compostos: Valor * (1 + 0.02)^n
+            const valorEntrada = currentBanca;
+            const lucro = valorEntrada * 0.02;
+            const bancaApos = valorEntrada + lucro;
+
+            div.innerHTML = `
+                <span>Entrada ${i}</span>
+                <strong>R$ ${valorEntrada.toFixed(2)}</strong>
+                <span>Meta: R$ ${lucro.toFixed(2)}</span>
+                <input type="checkbox" class="checkbox" ${isDone ? 'checked' : ''} onchange="toggleEntry(${i})">
+            `;
+            
+            container.appendChild(div);
+            currentBanca = bancaApos;
+        }
+
+        // Atualiza Stats
+        document.getElementById('progressoText').innerText = `${completedCount}/150`;
+        const bancaExibida = entries.length > 0 ? (bancaInicial * Math.pow(1.02, entries.length)) : bancaInicial;
+        document.getElementById('saldoAtual').innerText = `R$ ${bancaExibida.toFixed(2)}`;
+    }
+
+    function toggleEntry(id) {
+        if (entries.includes(id)) {
+            entries = entries.filter(e => e !== id);
+        } else {
+            entries.push(id);
+            entries.sort((a, b) => a - b);
+        }
+        localStorage.setItem('alavancagem_progresso', JSON.stringify(entries));
+        renderGrid();
+    }
+
+    // Inicialização
+    renderGrid();
+</script>
+
+</body>
+</html>
